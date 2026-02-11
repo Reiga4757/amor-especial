@@ -51,48 +51,101 @@
             text-align: center;
         }
         
-        /* ÁRBOL CON CORAZONES */
-        .tree-section {
-            position: relative;
-            height: 300px;
-            margin: 30px auto;
-            width: 100%;
-            max-width: 320px;
-        }
-        
-        .tree-container {
-            position: absolute;
-            width: 100%;
-            height: 100%;
-            top: 0;
-            left: 0;
-        }
-        
-        .tree-trunk {
-            position: absolute;
-            width: 20px;
-            height: 80px;
-            background: linear-gradient(to right, #8B4513, #A0522D);
-            bottom: 0;
-            left: 50%;
-            transform: translateX(-50%);
-            border-radius: 10px;
-            box-shadow: inset 0 0 10px rgba(0,0,0,0.2);
-        }
-        
-        .tree-leaves {
-            position: absolute;
-            width: 220px;
-            height: 160px;
-            background: linear-gradient(145deg, #2e7d32, #4caf50);
-            border-radius: 50% 50% 40% 40%;
-            bottom: 70px;
-            left: 50%;
-            transform: translateX(-50%);
-            box-shadow: 
-                0 10px 20px rgba(0,100,0,0.3),
-                inset 0 5px 15px rgba(255,255,255,0.3);
-        }
+        /* ========== ÁRBOL SVG CON ANIMACIONES ========== */
+.tree-section {
+    position: relative;
+    height: 450px;
+    margin: 10px auto 50px;
+    width: 100%;
+    max-width: 450px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+
+.svg-tree-container {
+    position: relative;
+    width: 380px;
+    height: 420px;
+    filter: drop-shadow(0 15px 30px rgba(0, 0, 0, 0.15));
+    animation: gentleFloat 6s ease-in-out infinite;
+}
+
+@keyframes gentleFloat {
+    0%, 100% { transform: translateY(0) rotate(0deg); }
+    25% { transform: translateY(-5px) rotate(0.3deg); }
+    75% { transform: translateY(5px) rotate(-0.3deg); }
+}
+
+.tree-svg {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.tree-svg svg {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    filter: drop-shadow(0 5px 15px rgba(0, 100, 0, 0.2));
+}
+
+/* Animación para los corazones del SVG */
+.tree-svg .heart, 
+.tree-svg [class*="heart"], 
+.tree-svg path[fill*="red"],
+.tree-svg path[fill*="#ff"],
+.tree-svg path[fill*="#FF"] {
+    animation: svgHeartbeat 1.2s infinite;
+    transform-origin: center;
+    transform-box: fill-box;
+}
+
+@keyframes svgHeartbeat {
+    0%, 100% { transform: scale(1); }
+    20% { transform: scale(1.15); }
+    40% { transform: scale(0.95); }
+    60% { transform: scale(1.1); }
+    80% { transform: scale(1); }
+}
+
+/* HOJAS CAYENDO SOBRE EL SVG */
+.svg-falling-leaves {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 5;
+    overflow: visible;
+}
+
+.svg-leaf {
+    position: absolute;
+    background: linear-gradient(135deg, 
+        rgba(76, 175, 80, 0.9), 
+        rgba(56, 142, 60, 0.7));
+    border-radius: 50% 50% 50% 0;
+    transform: rotate(45deg);
+    opacity: 0.8;
+    filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.15));
+    z-index: 6;
+}
+
+/* PÉTALOS DE FLOR PARA PRIMAVERA */
+.spring-petal {
+    position: absolute;
+    background: radial-gradient(circle at 30% 30%, 
+        rgba(255, 182, 193, 0.9), 
+        rgba(255, 105, 180, 0.7));
+    border-radius: 50%;
+    opacity: 0.9;
+    filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.1));
+    z-index: 6;
+}
         
         /* CORAZONES ANIMADOS */
         .heart {
@@ -423,7 +476,180 @@
         const startDate = new Date('2025-08-23'); // ¡CAMBIAR POR TU FECHA!
         const audio = document.getElementById('backgroundMusic');
         
-        // ===== INICIALIZACIÓN =====
+        // ===== CARGAR Y ANIMAR SVG =====
+function loadAndAnimateSVG() {
+    const svgContainer = document.getElementById('svg-tree');
+    
+    // REEMPLAZA 'tu-arbol.svg' CON EL NOMBRE EXACTO DE TU ARCHIVO
+    const svgUrl = 'https://Reiga4757.github.io/amor-especial/treelove.svg';
+    
+    fetch(svgUrl)
+        .then(response => {
+            if (!response.ok) {
+                throw new Error('No se pudo cargar el SVG');
+            }
+            return response.text();
+        })
+        .then(svgText => {
+            // Insertar el SVG
+            svgContainer.innerHTML = svgText;
+            
+            // Aplicar animaciones a los elementos del SVG
+            animateSVGElements();
+            
+            // Iniciar hojas cayendo
+            createSVGFallingLeaves();
+        })
+        .catch(error => {
+            console.error('Error cargando el SVG:', error);
+            // Si falla, mostrar un árbol de respaldo
+            svgContainer.innerHTML = `
+                <svg width="380" height="420" viewBox="0 0 400 450">
+                    <defs>
+                        <linearGradient id="treeGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                            <stop offset="0%" style="stop-color:#4CAF50;stop-opacity:1" />
+                            <stop offset="100%" style="stop-color:#2E7D32;stop-opacity:1" />
+                        </linearGradient>
+                    </defs>
+                    <!-- Tronco -->
+                    <rect x="185" y="280" width="30" height="120" fill="#8B4513" rx="5"/>
+                    <!-- Copa -->
+                    <ellipse cx="200" cy="220" rx="110" ry="130" fill="url(#treeGrad)"/>
+                    <!-- Corazones -->
+                    <path d="M150,180 Q130,160 110,180 Q100,200 110,220 Q130,240 150,220 Q160,200 150,180Z" 
+                          fill="#ff4081" class="svg-heart"/>
+                    <path d="M220,160 Q200,140 180,160 Q170,180 180,200 Q200,220 220,200 Q230,180 220,160Z" 
+                          fill="#ff4081" class="svg-heart"/>
+                    <path d="M260,200 Q240,180 220,200 Q210,220 220,240 Q240,260 260,240 Q270,220 260,200Z" 
+                          fill="#ff4081" class="svg-heart"/>
+                </svg>
+            `;
+            animateSVGElements();
+            createSVGFallingLeaves();
+        });
+}
+
+function animateSVGElements() {
+    // Esperar un momento para que el SVG se cargue
+    setTimeout(() => {
+        const svg = document.querySelector('.tree-svg svg');
+        if (!svg) return;
+        
+        // Animar todos los paths (para efecto de dibujo)
+        const paths = svg.querySelectorAll('path');
+        paths.forEach((path, index) => {
+            const length = path.getTotalLength();
+            path.style.strokeDasharray = length;
+            path.style.strokeDashoffset = length;
+            path.style.transition = `stroke-dashoffset 1.5s ease ${index * 0.1}s`;
+            
+            setTimeout(() => {
+                path.style.strokeDashoffset = '0';
+            }, 100);
+        });
+        
+        // Buscar corazones y añadir animación
+        const hearts = svg.querySelectorAll('path, circle, polygon');
+        hearts.forEach(element => {
+            const fill = element.getAttribute('fill') || '';
+            const style = element.getAttribute('style') || '';
+            
+            // Si es rojo o parece corazón, animarlo
+            if (fill.includes('red') || fill.includes('#ff') || 
+                fill.includes('#FF') || fill.includes('pink') ||
+                style.includes('red') || style.includes('#ff')) {
+                element.classList.add('svg-heart-animated');
+                element.style.animation = 'svgHeartbeat 1.2s infinite';
+                element.style.transformOrigin = 'center';
+            }
+        });
+        
+    }, 500);
+}
+
+// ===== HOJAS CAYENDO SOBRE EL SVG =====
+function createSVGFallingLeaves() {
+    const container = document.querySelector('.svg-falling-leaves');
+    if (!container) return;
+    
+    // Limpiar contenedor
+    container.innerHTML = '';
+    
+    // Crear hojas continuamente
+    function createLeaf() {
+        const leaf = document.createElement('div');
+        const isPetal = Math.random() > 0.5; // 50% hojas, 50% pétalos
+        
+        if (isPetal) {
+            leaf.className = 'spring-petal';
+            // Tamaño de pétalo
+            const size = 8 + Math.random() * 12;
+            leaf.style.width = size + 'px';
+            leaf.style.height = size + 'px';
+            
+            // Color de pétalo (rosas)
+            const pinkHue = 330 + Math.random() * 30;
+            leaf.style.background = `radial-gradient(circle at 30% 30%, 
+                hsl(${pinkHue}, 100%, 85%), 
+                hsl(${pinkHue}, 100%, 70%))`;
+        } else {
+            leaf.className = 'svg-leaf';
+            // Tamaño de hoja
+            const width = 12 + Math.random() * 16;
+            leaf.style.width = width + 'px';
+            leaf.style.height = width * 1.3 + 'px';
+            
+            // Color de hoja (verdes primaverales)
+            const greenHue = 100 + Math.random() * 60;
+            leaf.style.background = `linear-gradient(135deg, 
+                hsl(${greenHue}, 80%, 60%), 
+                hsl(${greenHue}, 90%, 45%))`;
+        }
+        
+        // Posición inicial (arriba del árbol)
+        leaf.style.left = Math.random() * 100 + '%';
+        leaf.style.top = '-20px';
+        
+        // Rotación inicial
+        leaf.style.transform = `rotate(${Math.random() * 360}deg)`;
+        
+        container.appendChild(leaf);
+        
+        // Animación de caída
+        setTimeout(() => {
+            const duration = 4000 + Math.random() * 3000;
+            const endX = parseFloat(leaf.style.left) + (Math.random() - 0.5) * 40;
+            
+            leaf.style.transition = `all ${duration}ms cubic-bezier(0.4, 0, 0.2, 1)`;
+            leaf.style.left = endX + '%';
+            leaf.style.top = '100%';
+            leaf.style.transform = `rotate(${Math.random() * 720 + 360}deg)`;
+            leaf.style.opacity = '0';
+            
+            // Eliminar después de animar
+            setTimeout(() => {
+                if (leaf.parentNode) leaf.parentNode.removeChild(leaf);
+                // Crear nueva hoja si tenemos pocas
+                if (container.children.length < 25) {
+                    setTimeout(createLeaf, 200);
+                }
+            }, duration + 100);
+            
+        }, 10);
+    }
+    
+    // Crear hojas iniciales
+    for (let i = 0; i < 15; i++) {
+        setTimeout(createLeaf, i * 300);
+    }
+    
+    // Continuar creando hojas
+    setInterval(() => {
+        if (container.children.length < 20) {
+            createLeaf();
+        }
+    }, 800);
+}
         document.addEventListener('DOMContentLoaded', function() {
             // Crear pétalos iniciales
             createPetals(15);
